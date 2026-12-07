@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RUSTY.WORK — Studio Archive</title>
+  <style>
+    :root {
+      --bg-room-top: #1f2124;
+      --bg-room-mid: #2a2d32;
+      --bg-room-low: #181a1d;
+      --surface-card: #f7f7f5;
+      --surface-elevated: #ffffff;
+      --surface-muted: #ecebe7;
+      --ink-main: #141517;
+      --ink-soft: #5c6066;
+      --ink-light: #e8eaed;
+      --line-subtle: rgba(20, 21, 23, 0.12);
+      --accent-sold: #c92a2a;
+      --radius-shell: 26px;
+      --radius-card: 14px;
+      --shadow-shell: 0 24px 60px rgba(0, 0, 0, 0.48);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      color: var(--ink-main);
+      background-color: var(--bg-room-low);
+      /* พื้นหลังฟีลอยู่ในร้านเสื้อผ้า: ไฟสปอตไลต์ด้านบน + ผิวปูนดิบ/ตารางบางๆ */
+      background-image:
+        radial-gradient(ellipse 80% 42% at 50% 0%, rgba(255, 248, 231, 0.22) 0%, rgba(255, 248, 231, 0.05) 45%, transparent 75%),
+        radial-gradient(circle at 20% 25%, rgba(255, 255, 255, 0.05) 0%, transparent 45%),
+        radial-gradient(circle at 80% 35%, rgba(255, 255, 255, 0.04) 0%, transparent 45%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(180deg, var(--bg-room-top) 0%, var(--bg-room-mid) 52%, var(--bg-room-low) 100%);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px, 28px 28px, 100% 100%;
+    }
+
+    /* แสงไฟสปอตไลต์เพดานร้านด้านบนสุด */
+    .store-ceiling-light {
+      position: fixed;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(540px, 100vw);
+      height: 190px;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(closest-side at 25% 8%, rgba(255, 244, 222, 0.16), transparent),
+        radial-gradient(closest-side at 50% 4%, rgba(255, 249, 236, 0.22), transparent),
+        radial-gradient(closest-side at 75% 8%, rgba(255, 244, 222, 0.16), transparent);
+      filter: blur(10px);
+    }
+
+    .app-frame {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background: var(--surface-card);
+      box-shadow: var(--shadow-shell);
+      padding-bottom: 96px;
+      overflow-x: clip;
+    }
+
+    /* Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      background: rgba(247, 247, 245, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line-subtle);
+    }
+
+    .icon-btn {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      border: 1px solid var(--line-subtle);
+      border-radius: 999px;
+      background: var(--surface-elevated);
+      color: var(--ink-main);
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      font-size: 15px;
+      text-transform: uppercase;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bag-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--ink-main);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Search Bar (toggleable) */
+    .search-bar {
+      display: none;
+      padding: 10px 16px;
+      background: var(--surface-elevated);
+      border-bottom: 1px solid var(--line-subtle);
+    }
+
+    .search-bar.open {
+      display: block;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--line-subtle);
+      background: var(--surface-card);
+      font-size: 14px;
+      color: var(--ink-main);
+      outline: none;
+    }
+
+    /* Story Circles Strip (คงวงกลมด้านบนตามเดิม) */
+    .story-strip {
+      display: flex;
+      gap: 14px;
+      padding: 16px 16px 12px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      background:
+        linear-gradient(180deg, rgba(228, 226, 220, 0.85) 0%, rgba(247, 247, 245, 0.4) 100%);
+      border-bottom: 1px solid var(--line-subtle);
+    }
+
+    .story-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .story-item {
+      flex: 0 0 auto;
+      width: 68px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      background: transparent;
+      border: 0;
+      padding: 0;
+    }
+
+    .story-ring {
+      width: 62px;
+      height: 62px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(20, 21, 23, 0.25);
+      background: var(--surface-elevated);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--ink-main);
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .story-item.active .story-ring {
+      border: 2px solid var(--ink-main);
+      background: var(--ink-main);
+      color: #ffffff;
+      transform: scale(1.04);
+    }
+
+    .story-label {
+      font-size: 11px;
+      line-height: 1.25;
+      text-align: center;
+      color: var(--ink-soft);
+      font-weight: 500;
+    }
+
+    .story-item.active .story-label {
+      color: var(--ink-main);
+      font-weight: 700;
+    }
+
+    /* Collection Header */
+    .collection-header {
+      padding: 16px 16px 10px;
+      text-align: center;
+    }
+
+    .collection-kicker {
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      font-weight: 700;
+    }
+
+    .collection-sub {
+      margin: 6px 0 0;
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+
+    /* Curved Hanging Rail (ฟีลราวแขวนในสโตร์) */
+    .rail-section {
+      position: relative;
+      margin: 8px 12px 18px;
+      padding: 18px 10px 16px;
+      border-radius: 18px;
+      background:
+        radial-gradient(ellipse 75% 45% at 50% 0%, rgba(255, 250, 240, 0.95), rgba(235, 233, 227, 0.65) 70%, rgba(226, 223, 216, 0.85) 100%);
+      border: 1px solid var(--line-subtle);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .rail-bar-svg {
+      width: 100%;
+      height: 22px;
+      display: block;
+      margin-bottom: -4px;
+    }
+
+    .rail-items {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding: 4px 4px 8px;
+      scrollbar-width: thin;
+    }
+
+    .hanger-card {
+      flex: 0 0 148px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .hanger-hook {
+      width: 14px;
+      height: 10px;
+      border: 2px solid #3c4046;
+      border-bottom: 0;
+      border-radius: 10px 10px 0 0;
+      margin-bottom: 2px;
+    }
+
+    .price-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--surface-elevated);
+      color: var(--ink-main);
+      border: 1px solid var(--line-subtle);
+      margin-bottom: 6px;
+    }
+
+    .price-tag.sold {
+      background: var(--accent-sold);
+      color: #fff;
+      border-color: var(--accent-sold);
+    }
+
+    .garment-frame {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      border-radius: 12px;
+      background: var(--surface-elevated);
+      border: 1.5px dashed rgba(20, 21, 23, 0.22);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .garment-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .img-placeholder {
+      padding: 10px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--ink-soft);
+      line-height: 1.4;
+    }
+
+    .img-placeholder strong {
+      display: block;
+      color: var(--ink-main);
+      margin-bottom: 2px;
+    }
+
+    .hanger-title {
+      margin-top: 7px;
+      width: 100%;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+    }
+
+    /* Studio Archive Grid */
+    .archive-section {
+      padding: 0 14px;
+    }
+
+    .archive-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 2px 10px;
+      border-bottom: 1px solid var(--line-subtle);
+      margin-bottom: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--ink-soft);
+    }
+
+    .archive-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .product-card {
+      background: var(--surface-elevated);
+      border: 1px solid var(--line-subtle);
+      border-radius: var(--radius-card);
+      padding: 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .product-code {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--ink-soft);
+    }
+
+    .product-name {
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--ink-main);
+    }
+
+    .product-price-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: auto;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .sold-text {
+      color: var(--accent-sold);
+    }
+
+    /* Floating View Bag Bar */
+    .floating-bag-wrap {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      width: min(448px, calc(100vw - 24px));
+      z-index: 30;
+    }
+
+    .view-bag-btn {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #141517;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+    }
+
+    /* Drawer & Modal Sheet */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.56);
+      z-index: 40;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .backdrop.open {
+      display: flex;
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface-elevated);
+      border-radius: 22px 22px 0 0;
+      padding: 18px 16px 28px;
+    }
+
+    .sheet-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .close-btn {
+      border: 0;
+      background: transparent;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      cursor: pointer;
+    }
+
+    .detail-stage {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      border-radius: 14px;
+      border: 1.5px dashed rgba(20, 21, 23, 0.22);
+      background: var(--surface-card);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .detail-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .view-tabs {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      border-bottom: 1px solid var(--line-subtle);
+      margin: 10px 0 14px;
+    }
+
+    .view-tab {
+      border: 0;
+      background: transparent;
+      padding: 8px 4px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .view-tab.active {
+      color: var(--ink-main);
+      border-bottom-color: var(--ink-main);
+    }
+
+    .spec-box {
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-card);
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--ink-soft);
+      margin-bottom: 14px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 999px;
+      border: 0;
+      background: var(--ink-main);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+
+    .btn-primary:disabled {
+      background: #9aa0a6;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line-subtle);
+      background: #fff;
+      color: var(--ink-main);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .menu-item-btn {
+      width: 100%;
+      text-align: left;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line-subtle);
+      background: var(--surface-card);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-main);
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      background: #141517;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="store-ceiling-light" aria-hidden="true"></div>
+  <div id="toast" class="toast"></div>
+
+  <div class="app-frame">
+    <!-- Topbar -->
+    <header class="topbar">
+      <button id="menuBtn" class="icon-btn" type="button" aria-label="Menu">☰</button>
+      <div class="brand-title">RUSTY.WORK</div>
+      <div class="topbar-right">
+        <button id="searchBtn" class="icon-btn" type="button" aria-label="Search">⌕</button>
+        <button id="topBagBtn" class="icon-btn" type="button" aria-label="Bag">
+          🛍️
+          <span id="topBagCount" class="bag-badge">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Search Bar -->
+    <div id="searchBar" class="search-bar">
+      <input
+        id="searchInput"
+        class="search-input"
+        type="search"
+        placeholder="ค้นหารหัส, รุ่น, ขนาด เช่น B136, Double Knee, 30x30..."
+      />
+    </div>
+
+    <!-- Story Circles -->
+    <nav id="storyStrip" class="story-strip" aria-label="Categories"></nav>
+
+    <!-- Collection Header -->
+    <section class="collection-header">
+      <div class="collection-kicker">NEW COLLECTION · RUSTY.WORK ARCHIVE</div>
+      <p class="collection-sub">แตะตัวเสื้อบนราวเพื่อดูรายละเอียด · สั่งซื้อส่งต่อที่ IG @rusty.work_</p>
+    </section>
+
+    <!-- Curved Hanging Rail -->
+    <section class="rail-section" aria-label="Hanging Rack">
+      <svg class="rail-bar-svg" viewBox="0 0 400 24" preserveAspectRatio="none">
+        <path d="M 8 6 Q 200 22 392 6" fill="none" stroke="#2c2f34" stroke-width="2.2" />
+      </svg>
+      <div id="railItems" class="rail-items"></div>
+    </section>
+
+    <!-- Studio Archive Grid -->
+    <section class="archive-section" aria-label="Studio Archive">
+      <div class="archive-head">
+        <span>STUDIO ARCHIVE</span>
+        <span id="itemCountLabel">0 ITEMS</span>
+      </div>
+      <div id="archiveGrid" class="archive-grid"></div>
+    </section>
+  </div>
+
+  <!-- Floating View Bag -->
+  <div class="floating-bag-wrap">
+    <button id="floatingBagBtn" class="view-bag-btn" type="button">
+      <span>View Bag</span>
+      <span id="floatingBagMeta">0 · ฿0</span>
+    </button>
+  </div>
+
+  <!-- Detail / Bag / Menu Sheet -->
+  <div id="backdrop" class="backdrop" role="dialog" aria-modal="true">
+    <div id="sheet" class="sheet"></div>
+  </div>
+
+  <script>
+    // ใส่ลิงก์ CSV จาก Google Sheets ที่ Publish to web แล้วตรงนี้
+    const SHEET_CSV_URL = "";
+
+    const FALLBACK_ITEMS = [
+      {
+        id: "B136 MOS",
+        category: "Double Knee",
+        title: "Carhartt Double Knee Original Dungaree Fit 2014's",
+        price: 3900,
+        spec: "Size 30x30 · Waist (วัดจริง) 36\" · Length (ยาว) 40\" · Leg opening (ปลายขา) 9\" · Condition 9/10",
+        sold: false,
+        frontImg: "./IMG_5322.jpeg",
+        backImg: "./IMG_5323.jpeg"
+      }
+    ];
+
+    const CATEGORIES = [
+      { key: "all", circleText: "ALL", label: "All items" },
+      { key: "Double Knee", circleText: "PANTS", label: "Double Knee" },
+      { key: "Jackets", circleText: "JACKET", label: "Jackets" },
+      { key: "Tops & Tees", circleText: "TOPS", label: "Tops & Tees" },
+      { key: "Archive / Sold", circleText: "SOLD", label: "Archive / Sold" }
+    ];
+
+    let items = [...FALLBACK_ITEMS];
+    let activeCategory = "all";
+    let searchQuery = "";
+    let bag = [];
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function formatPrice(num) {
+      const n = Number(num) || 0;
+      return "฿" + n.toLocaleString("en-US");
+    }
+
+    function parseBoolean(val) {
+      if (typeof val === "boolean") return val;
+      return String(val || "").trim().toUpperCase() === "TRUE";
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let cur = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            cur += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            cur += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ",") {
+            row.push(cur);
+            cur = "";
+          } else if (ch === "\n" || (ch === "\r" && next === "\n")) {
+            row.push(cur);
+            if (row.some((c) => c.trim() !== "")) rows.push(row);
+            row = [];
+            cur = "";
+            if (ch === "\r") i++;
+          } else {
+            cur += ch;
+          }
+        }
+      }
+
+      if (cur.length > 0 || row.length > 0) {
+        row.push(cur);
+        if (row.some((c) => c.trim() !== "")) rows.push(row);
+      }
+
+      if (rows.length < 2) return [];
+      const headers = rows[0].map((h) => h.trim());
+      return rows.slice(1).map((r) => {
+        const obj = {};
+        headers.forEach((h, idx) => {
+          obj[h] = (r[idx] || "").trim();
+        });
+        return {
+          id: obj.id || "",
+          category: obj.category || "Double Knee",
+          title: obj.title || "",
+          price: Number(String(obj.price || "0").replace(/[^0-9.]/g, "")) || 0,
+          spec: obj.spec || "",
+          sold: parseBoolean(obj.sold),
+          frontImg: obj.frontImg || "",
+          backImg: obj.backImg || ""
+        };
+      }).filter((x) => x.id || x.title);
+    }
+
+    async function syncFromSheet(notify = false) {
+      if (!SHEET_CSV_URL) {
+        renderAll();
+        if (notify) showToast("กำลังใช้ข้อมูลตั้งต้น");
+        return;
+      }
+      try {
+        const sep = SHEET_CSV_URL.includes("?") ? "&" : "?";
+        const res = await fetch(`${SHEET_CSV_URL}${sep}_ts=${Date.now()}`, { cache: "no-store" });
+        const csv = await res.text();
+        const parsed = parseCSV(csv);
+        if (parsed.length > 0) {
+          items = parsed;
+          renderAll();
+          if (notify) showToast("ซิงก์ข้อมูลจาก Google Sheets แล้ว");
+        } else if (notify) {
+          showToast("ไม่พบแถวข้อมูลในชีต");
+        }
+      } catch (err) {
+        if (notify) showToast("ซิงก์ไม่สำเร็จ ตรวจสอบลิงก์ CSV");
+      }
+    }
+
+    function getFilteredItems() {
+      return items.filter((item) => {
+        let catMatch = true;
+        if (activeCategory === "Archive / Sold") {
+          catMatch = Boolean(item.sold);
+        } else if (activeCategory !== "all") {
+          catMatch = item.category.toLowerCase() === activeCategory.toLowerCase() && !item.sold;
+        }
+
+        const q = searchQuery.trim().toLowerCase();
+        const searchMatch =
+          !q ||
+          [item.id, item.category, item.title, item.spec]
+            .join(" ")
+            .toLowerCase()
+            .includes(q);
+
+        return catMatch && searchMatch;
+      });
+    }
+
+    function renderMedia(src, fallbackCode, sideLabel) {
+      const cleanSrc = String(src || "").trim();
+      if (!cleanSrc) {
+        return `<div class="img-placeholder"><strong>${fallbackCode}</strong>${sideLabel}</div>`;
+      }
+      const safeSrc = cleanSrc.replace(/"/g, "&quot;");
+      return `
+        <img
+          src="${safeSrc}"
+          alt="${fallbackCode} ${sideLabel}"
+          onerror="this.outerHTML='<div class=&quot;img-placeholder&quot;><strong>${fallbackCode}</strong>${sideLabel}</div>';"
+        />
+      `;
+    }
+
+    function renderStories() {
+      const strip = $("storyStrip");
+      strip.innerHTML = CATEGORIES.map((cat) => {
+        const active = activeCategory === cat.key ? "active" : "";
+        return `
+          <button class="story-item ${active}" type="button" data-cat="${cat.key}">
+            <div class="story-ring">${cat.circleText}</div>
+            <span class="story-label">${cat.label}</span>
+          </button>
+        `;
+      }).join("");
+
+      strip.querySelectorAll(".story-item").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeCategory = btn.dataset.cat;
+          renderAll();
+        });
+      });
+    }
+
+    function renderRailAndGrid() {
+      const list = getFilteredItems();
+      $("itemCountLabel").textContent = `${list.length} ${list.length === 1 ? "ITEM" : "ITEMS"}`;
+
+      $("railItems").innerHTML = list.length
+        ? list.map((item) => `
+            <div class="hanger-card" data-id="${item.id}">
+              <div class="hanger-hook"></div>
+              <div class="price-tag ${item.sold ? "sold" : ""}">${item.sold ? "SOLD" : formatPrice(item.price)}</div>
+              <div class="garment-frame">${renderMedia(item.frontImg, item.id, "FRONT")}</div>
+              <div class="hanger-title">${item.title || item.id}</div>
+            </div>
+          `).join("")
+        : `<div class="img-placeholder" style="width:100%;">ไม่พบสินค้าในหมวดนี้</div>`;
+
+      $("archiveGrid").innerHTML = list.length
+        ? list.map((item) => `
+            <div class="product-card" data-id="${item.id}">
+              <div class="product-code">${item.id}</div>
+              <div class="garment-frame">${renderMedia(item.frontImg, item.id, "FRONT")}</div>
+              <div class="product-name">${item.title}</div>
+              <div class="product-price-row">
+                <span>${formatPrice(item.price)}</span>
+                ${item.sold ? `<span class="sold-text">SOLD</span>` : ""}
+              </div>
+            </div>
+          `).join("")
+        : `<div class="img-placeholder" style="grid-column:1/-1;">ไม่พบรายการสินค้า</div>`;
+
+      document.querySelectorAll("[data-id]").forEach((el) => {
+        el.addEventListener("click", () => openProductDetail(el.dataset.id));
+      });
+    }
+
+    function renderBagBar() {
+      const count = bag.length;
+      const total = bag.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
+      $("topBagCount").textContent = String(count);
+      $("floatingBagMeta").textContent = `${count} · ${formatPrice(total)}`;
+    }
+
+    function renderAll() {
+      renderStories();
+      renderRailAndGrid();
+      renderBagBar();
+    }
+
+    function openSheet(html) {
+      $("sheet").innerHTML = html;
+      $("backdrop").classList.add("open");
+    }
+
+    function closeSheet() {
+      $("backdrop").classList.remove("open");
+    }
+
+    function openProductDetail(id) {
+      const item = items.find((x) => x.id === id);
+      if (!item) return;
+
+      let currentSide = "front";
+      const hasBack = Boolean(String(item.backImg || "").trim());
+
+      function paintDetail() {
+        const activeSrc = currentSide === "front" ? item.frontImg : item.backImg;
+        const sideLabel = currentSide === "front" ? "FRONT" : "BACK";
+        const pageNum = currentSide === "front" ? "01" : "02";
+        const totalPages = hasBack ? "02" : "01";
+
+        openSheet(`
+          <div class="sheet-top">
+            <strong>${item.id}</strong>
+            <button id="closeSheetBtn" class="close-btn" type="button">Close ×</button>
+          </div>
+          <div class="detail-stage">${renderMedia(activeSrc, item.id, sideLabel)}</div>
+          <div style="text-align:center;font-size:12px;color:var(--ink-soft);margin-bottom:4px;">${pageNum} / ${totalPages}</div>
+          <h3 style="margin:6px 0;text-align:center;font-size:17px;line-height:1.35;">${item.title}</h3>
+          <div style="text-align:center;font-weight:700;font-size:15px;margin-bottom:8px;">
+            ${item.sold ? `<span class="sold-text">SOLD</span>` : formatPrice(item.price)}
+          </div>
+          <div class="view-tabs">
+            <button id="tabFront" class="view-tab ${currentSide === "front" ? "active" : ""}" type="button">Front</button>
+            <button id="tabBack" class="view-tab ${currentSide === "back" ? "active" : ""}" type="button">Back</button>
+          </div>
+          <div class="spec-box">${item.spec || "-"}</div>
+          <button id="addBagBtn" class="btn-primary" type="button" ${item.sold ? "disabled" : ""}>
+            ${item.sold ? "Sold Out" : "Add to bag"}
+          </button>
+          <button id="copyOrderBtn" class="btn-secondary" type="button">คัดลอก & ทัก IG สั่งตัวนี้</button>
+        `);
+
+        $("closeSheetBtn").onclick = closeSheet;
+        $("tabFront").onclick = () => { currentSide = "front"; paintDetail(); };
+        $("tabBack").onclick = () => { currentSide = "back"; paintDetail(); };
+
+        $("addBagBtn").onclick = () => {
+          if (item.sold) return;
+          bag.push(item);
+          renderBagBar();
+          showToast(`เพิ่ม ${item.id} ลงถุงแล้ว`);
+          closeSheet();
+        };
+
+        $("copyOrderBtn").onclick = async () => {
+          const text = `สนใจสั่งซื้อ ${item.id} - ${item.title} (${formatPrice(item.price)}) จาก @rusty.work_`;
+          try {
+            await navigator.clipboard.writeText(text);
+          } catch (_) {}
+          showToast("คัดลอกข้อความออเดอร์แล้ว");
+          window.open("https://www.instagram.com/rusty.work_/", "_blank", "noopener");
+        };
+      }
+
+      paintDetail();
+    }
+
+    function openBagSheet() {
+      const total = bag.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
+      openSheet(`
+        <div class="sheet-top">
+          <strong>Your Bag (${bag.length})</strong>
+          <button id="closeSheetBtn" class="close-btn" type="button">Close ×</button>
+        </div>
+        ${
+          bag.length
+            ? bag.map((item, idx) => `
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line-subtle);font-size:13px;">
+                  <div>
+                    <strong>${item.id}</strong> · ${item.title}
+                    <div style="color:var(--ink-soft);font-size:12px;">${formatPrice(item.price)}</div>
+                  </div>
+                  <button class="close-btn" data-remove="${idx}" type="button">ลบ</button>
+                </div>
+              `).join("")
+            : `<p style="color:var(--ink-soft);font-size:13px;">ยังไม่มีสินค้าในถุงครับ</p>`
+        }
+        <div style="display:flex;justify-content:space-between;font-weight:700;margin:14px 0;">
+          <span>ยอดรวม</span>
+          <span>${formatPrice(total)}</span>
+        </div>
+        <button id="copyAllBagBtn" class="btn-primary" type="button" ${bag.length ? "" : "disabled"}>
+          คัดลอกรายการสั่งซื้อ & เปิด IG
+        </button>
+      `);
+
+      $("closeSheetBtn").onclick = closeSheet;
+      $("sheet").querySelectorAll("[data-remove]").forEach((btn) => {
+        btn.onclick = () => {
+          bag.splice(Number(btn.dataset.remove), 1);
+          renderBagBar();
+          openBagSheet();
+        };
+      });
+
+      const copyBtn = $("copyAllBagBtn");
+      if (copyBtn) {
+        copyBtn.onclick = async () => {
+          const lines = bag.map((x, i) => `${i + 1}. ${x.id} - ${x.title} (${formatPrice(x.price)})`).join("\n");
+          const msg = `สั่งซื้อสินค้า RUSTY.WORK:\n${lines}\nรวม: ${formatPrice(total)}`;
+          try { await navigator.clipboard.writeText(msg); } catch (_) {}
+          showToast("คัดลอกรายการในถุงแล้ว");
+          window.open("https://www.instagram.com/rusty.work_/", "_blank", "noopener");
+        };
+      }
+    }
+
+    function openMenuSheet() {
+      openSheet(`
+        <div class="sheet-top">
+          <strong>RUSTY.WORK Menu</strong>
+          <button id="closeSheetBtn" class="close-btn" type="button">Close ×</button>
+        </div>
+        <div class="menu-list">
+          <button id="syncNowBtn" class="menu-item-btn" type="button">ซิงก์สต็อกจาก Google Sheets ทันที (SYNC)</button>
+          <button id="openIgBtn" class="menu-item-btn" type="button">ไปที่ Instagram @rusty.work_</button>
+        </div>
+      `);
+
+      $("closeSheetBtn").onclick = closeSheet;
+      $("syncNowBtn").onclick = async () => {
+        closeSheet();
+        await syncFromSheet(true);
+      };
+      $("openIgBtn").onclick = () => {
+        window.open("https://www.instagram.com/rusty.work_/", "_blank", "noopener");
+      };
+    }
+
+    // Events
+    $("menuBtn").addEventListener("click", openMenuSheet);
+    $("searchBtn").addEventListener("click", () => {
+      const bar = $("searchBar");
+      bar.classList.toggle("open");
+      if (bar.classList.contains("open")) $("searchInput").focus();
+    });
+    $("searchInput").addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderRailAndGrid();
+    });
+    $("topBagBtn").addEventListener("click", openBagSheet);
+    $("floatingBagBtn").addEventListener("click", openBagSheet);
+    $("backdrop").addEventListener("click", (e) => {
+      if (e.target === $("backdrop")) closeSheet();
+    });
+
+    // Initial boot
+    renderAll();
+    syncFromSheet(false);
+  </script>
+</body>
+</html>
